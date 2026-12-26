@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#080911">
+<meta name="description" content="30秒、指先が覚醒する。日本語タイピングアーケード。"><title>DOPA TYPE — KLAB8</title>
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<canvas id="fx" aria-hidden="true"></canvas><div class="ambient" aria-hidden="true"></div>
+<div class="shell">
+<header><a class="brand" href="./" aria-label="DOPA TYPE ホーム"><span class="logo-mark">↯</span><span>DOPA<span class="accent">TYPE</span></span></a><div class="head-right"><span class="studio">KLAB8 / ARCADE</span><button id="settingsBtn" class="icon-btn" aria-label="設定">⚙</button></div></header>
+<main>
+<section id="home" class="screen active">
+<div class="hero-grid"><div class="hero"><div class="eyebrow"><i></i> 30 SECOND TYPING ARCADE</div><h1>DOPA<span>TYPE<span class="period">.</span></span></h1><p class="tagline">30秒、指先が覚醒する。</p><p class="intro">日本語タイピング。連続正解でコンボをつなぎ、<br class="desktop">自分の限界を更新しよう。</p>
+<div class="selectors"><div><label>入力方式</label><div class="seg" id="modes"><button data-mode="romaji">ローマ字</button><button data-mode="kana">かな・フリック</button></div></div><div><label>難易度</label><div class="seg difficulty" id="difficulties"><button data-diff="easy">EASY</button><button data-diff="normal">NORMAL</button><button data-diff="hard">HARD</button><button data-diff="extreme">EXTREME</button></div></div></div>
+<button class="start primary" id="start">PLAY <span>↗</span><small>30 SEC</small></button><p class="hint" id="homeHint">キーボードで入力。Enter キーでも開始。</p></div>
+<aside class="profile panel"><div class="panel-head"><span>PLAYER PROFILE</span><span class="online">● LOCAL</span></div><div class="rank-orb"><div class="rank-letter" id="rankLetter">F</div><div class="rank-label">CURRENT RANK</div></div><div class="rank-name" id="rankName">BEGINNER</div><div class="xp-label"><span>RANK PROGRESS</span><span id="xpText">0 / 500 XP</span></div><div class="meter"><i id="xpBar"></i></div><div class="profile-stats"><div><label>BEST SCORE</label><strong id="best">0</strong></div><div><label>MAX COMBO</label><strong id="bestCombo">0</strong></div></div></aside></div>
+<div class="dashboard"><section class="panel history"><div class="panel-head"><span>RECENT RUNS</span><span id="playCount">0 PLAYS</span></div><div id="historyList" class="history-list"></div></section>
+<section class="panel achievements"><div class="panel-head"><span>ACHIEVEMENTS</span><span id="achievementCount">0 / 8</span></div><div id="achievementList" class="achievement-list"></div></section></div>
+</section>
+<section id="game" class="screen" aria-label="ゲーム">
+<div class="game-top"><div><label>TIME LEFT</label><strong id="time">30.00</strong><small> SEC</small></div><div class="score-top"><label>SCORE</label><strong id="score">0</strong></div><button id="quit" class="icon-btn" aria-label="中断">×</button></div>
+<div class="timebar"><i id="timeBar"></i></div>
+<div class="arena" id="arena"><div class="stage-label" id="stage">READY</div><div class="combo-box"><strong id="combo">0</strong><span>COMBO <b id="multiplier">×1.0</b></span></div><div id="milestone" class="milestone" aria-hidden="true"></div><div class="word-area" id="wordArea"><div id="word" class="word">準備</div><div id="roman" class="roman"></div><div id="next" class="next"></div><div id="feedback" class="feedback" aria-live="polite"></div></div>
+<div class="input-wrap" id="inputWrap"><input id="kanaInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="ここにひらがなを入力" aria-label="ひらがな入力"><button id="submitKana" type="button">確定</button></div>
+<p id="gameHint" class="game-hint">表示された単語をローマ字で入力</p>
+<div id="countdown" class="countdown" aria-live="assertive"></div></div>
+<div class="game-bottom"><span id="accuracy">ACCURACY 100%</span><span id="wordCount">0 WORDS</span><span id="speed">0 CPM</span></div>
+</section>
+<section id="results" class="screen"><div class="result-header"><div class="eyebrow" id="resultEyebrow">RUN COMPLETE</div><h2>RESULT<span>.</span></h2><div id="recordLabel" class="record-label" hidden>NEW PERSONAL BEST</div></div><div class="result-grid"><div class="panel result-main"><div class="grade" id="grade">A</div><div><label>FINAL SCORE</label><div id="finalScore" class="final-score">0</div><p id="comparison"></p></div></div><div class="panel result-metrics" id="resultMetrics"></div></div><div class="panel result-progress"><div><label>EXPERIENCE GAINED</label><strong id="earnedXP">+0 XP</strong></div><div class="result-rank"><strong id="resultRank"></strong><span id="rankUp"></span><div class="meter"><i id="resultXPBar"></i></div><small id="resultXPText"></small></div></div><div id="newAchievements" class="new-achievements"></div><div class="result-actions"><button class="primary" id="retry">RETRY ↗</button><button class="secondary" id="backHome">HOME</button><button class="secondary" id="share">結果を共有</button></div><p id="shareStatus" class="hint" aria-live="polite"></p></section>
+</main>
+<footer><span>© KLAB8</span><span>NO ACCOUNT · LOCAL DATA</span><span>V1.0</span></footer>
+</div>
+<dialog id="settings"><form method="dialog"><div class="dialog-head"><h2>SETTINGS</h2><button class="icon-btn" value="close" aria-label="閉じる">×</button></div></form><div class="settings-body"><label class="setting">効果音 <span id="sfxVal"></span><input id="sfx" type="range" min="0" max="100"></label><label class="setting">BGM <span id="musicVal"></span><input id="music" type="range" min="0" max="100"></label><label class="setting check">ミュート <input id="mute" type="checkbox"></label><label class="setting">演出強度<select id="effect"><option>OFF</option><option>LOW</option><option>HIGH</option><option>MAX</option></select></label><label class="setting check">画面振動<input id="shake" type="checkbox"></label><p class="hint">点滅を抑えた演出。端末の「視差効果を減らす」設定にも対応。</p><div class="data-actions"><button id="exportData" class="secondary">データを書き出す</button><button id="importData" class="secondary">読み込む</button><input id="importFile" type="file" accept=".json,application/json" hidden><button id="resetData" class="danger">データ初期化</button></div><p id="settingsStatus" class="hint" aria-live="polite"></p></div></dialog>
+<dialog id="quitDialog"><h2>プレイを中断する？</h2><p>今回のスコアと経験値は保存されない。</p><div class="result-actions"><button id="confirmQuit" class="secondary">中断する</button><button id="cancelQuit" class="primary">ゲームに戻る</button></div></dialog>
+<div id="toast" role="status"></div><script type="module" src="./js/main.js"></script>
+</body></html>
