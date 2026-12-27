@@ -1,4 +1,4 @@
-const CACHE='dopa-type-v1.0.0';
+const CACHE='dopa-type-v1.0.1';
 const FILES=['./','./index.html','./style.css','./manifest.webmanifest','./js/main.js','./js/core.js','./js/words.js','./js/audio.js','./js/effects.js','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png','./assets/round.mp3'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('dopa-type-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
