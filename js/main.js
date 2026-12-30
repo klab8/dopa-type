@@ -4,7 +4,7 @@ import {Sound} from './audio.js';import {Effects} from './effects.js';
 const $=id=>document.getElementById(id),fmt=n=>Number(n).toLocaleString('ja-JP'),KEY='dopa-type:v1';
 let data;try{let raw=localStorage.getItem(KEY);data=raw?sanitize(JSON.parse(raw)):fresh();if(!raw&&matchMedia('(pointer:coarse)').matches)data.settings.mode='kana'}catch{data=fresh()}
 const settings=data.settings,sound=new Sound(settings),fx=new Effects($('fx'),settings);
-let screen='home',phase='idle',run=null,raf=0,countTimer=0,deadline=0,pausedAt=0,composition=false,kanaLast='',kanaMax=0,kanaInvalid='',lastResult=null,toastTimer=0,wordPool=[],queue=[],errorTimer=0;
+let screen='home',phase='idle',run=null,raf=0,countTimer=0,deadline=0,pausedAt=0,composition=false,kanaLast='',kanaMax=0,kanaInvalid='',toastTimer=0,wordPool=[],queue=[],errorTimer=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(data));return true}catch{toast('端末内保存が利用できないため、今回の記録は保持できない場合がある。');return false}}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2800)}
 function show(s){screen=s;document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('active',e.id===s));document.body.classList.toggle('playing',s==='game');if(s!=='game')document.body.classList.remove('keyboard-open');window.scrollTo(0,0)}
@@ -27,7 +27,7 @@ function onKana(force=false){if(!validTime()||composition)return;let input=$('ka
 function start(){if(phase!=='idle'||screen==='game')return;let {min,max}=DIFF[settings.diff];wordPool=WORDS.filter(w=>w.length>=min&&w.length<=max);queue=[];run={mode:settings.mode,diff:settings.diff,score:0,combo:0,maxCombo:0,chars:0,correct:0,misses:0,words:0,next:null,word:null};phase='countdown';sound.unlock();show('game');$('inputWrap').classList.toggle('visible',run.mode==='kana');$('gameHint').textContent=run.mode==='kana'?'ひらがな入力。変換中は判定しない。':'ローマ字で入力。入力方法は複数対応。';$('feedback').textContent='';$('arena').classList.remove('error','shake');$('milestone').classList.remove('pop');$('time').textContent='30.00';$('timeBar').style.width='100%';nextWord();renderStats();if(run.mode==='kana')$('kanaInput').focus({preventScroll:true});else document.activeElement?.blur();let startAt=performance.now()+3000;const step=()=>{if(phase!=='countdown')return;let n=Math.ceil((startAt-performance.now())/1000);if(n<=0){$('countdown').classList.remove('visible');phase='running';$('kanaInput').value='';composition=false;kanaLast='';deadline=performance.now()+30000;sound.count(true);sound.start();renderStats();raf=requestAnimationFrame(tick);return}if($('countdown').textContent!==String(n)||!$('countdown').classList.contains('visible')){sound.count(false);$('countdown').textContent=n;$('countdown').classList.add('visible')}countTimer=setTimeout(step,Math.min(100,Math.max(10,startAt-performance.now())))};step()}
 function tick(now){if(phase!=='running')return;let left=Math.max(0,deadline-now);$('time').textContent=(left/1000).toFixed(2);$('timeBar').style.width=left/300+'%';if(left<=0)finish();else raf=requestAnimationFrame(tick)}
 function cleanup(){cancelAnimationFrame(raf);clearTimeout(countTimer);clearTimeout(errorTimer);sound.stop();fx.clear();$('countdown').classList.remove('visible');$('kanaInput').blur();document.body.classList.remove('keyboard-open');phase='idle'}
-function finish(){if(phase!=='running')return;cleanup();let acc=run.correct+run.misses?100*run.correct/(run.correct+run.misses):0;let result={mode:run.mode,diff:run.diff,score:run.score,combo:run.maxCombo,cpm:run.chars*2,accuracy:Math.floor(acc*100)/100,chars:run.chars,words:run.words,date:Date.now(),grade:grade(run.chars*2,acc)};let meta=settle(data,result);lastResult=result;save();show('results');sound.finish(meta.record);$('grade').textContent=result.grade;$('finalScore').textContent=fmt(result.score);$('recordLabel').hidden=!meta.record;$('comparison').textContent=meta.record?'自己ベスト ＋'+fmt(result.score-meta.previous):'自己ベストとの差 '+fmt(result.score-meta.previous);$('resultMetrics').replaceChildren();for(let [label,value] of [['正確率',result.accuracy.toFixed(1)+'%'],['正解文字数',result.chars],['正解単語数',result.words],['最大コンボ',result.combo],['入力速度',result.cpm+' CPM'],['難易度',result.diff.toUpperCase()]]){let e=document.createElement('div');e.className='metric';let l=document.createElement('label');l.textContent=label;let s=document.createElement('strong');s.textContent=value;e.append(l,s);$('resultMetrics').append(e)}$('earnedXP').textContent='+'+fmt(meta.xp)+' XP';let r=rankUI('resultXPBar','resultXPText');$('resultRank').textContent=r.cur[0]+' / '+r.cur[1];$('rankUp').textContent=meta.rankUp?'RANK UP!':'';$('newAchievements').textContent=meta.unlocked.length?'実績解除：'+meta.unlocked.map(a=>a[1]).join(' / '):'';$('shareStatus').textContent='';if(meta.record||meta.rankUp)fx.burst($('grade'),100,true);renderHome()}
+function finish(){if(phase!=='running')return;cleanup();let acc=run.correct+run.misses?100*run.correct/(run.correct+run.misses):0;let result={mode:run.mode,diff:run.diff,score:run.score,combo:run.maxCombo,cpm:run.chars*2,accuracy:Math.floor(acc*100)/100,chars:run.chars,words:run.words,date:Date.now(),grade:grade(run.chars*2,acc)};let meta=settle(data,result);save();show('results');sound.finish(meta.record);$('grade').textContent=result.grade;$('finalScore').textContent=fmt(result.score);$('recordLabel').hidden=!meta.record;$('comparison').textContent=meta.record?'自己ベスト ＋'+fmt(result.score-meta.previous):'自己ベストとの差 '+fmt(result.score-meta.previous);$('resultMetrics').replaceChildren();for(let [label,value] of [['正確率',result.accuracy.toFixed(1)+'%'],['正解文字数',result.chars],['正解単語数',result.words],['最大コンボ',result.combo],['入力速度',result.cpm+' CPM'],['難易度',result.diff.toUpperCase()]]){let e=document.createElement('div');e.className='metric';let l=document.createElement('label');l.textContent=label;let s=document.createElement('strong');s.textContent=value;e.append(l,s);$('resultMetrics').append(e)}$('earnedXP').textContent='+'+fmt(meta.xp)+' XP';let r=rankUI('resultXPBar','resultXPText');$('resultRank').textContent=r.cur[0]+' / '+r.cur[1];$('rankUp').textContent=meta.rankUp?'RANK UP!':'';$('newAchievements').textContent=meta.unlocked.length?'実績解除：'+meta.unlocked.map(a=>a[1]).join(' / '):'';if(meta.record||meta.rankUp)fx.burst($('grade'),100,true);renderHome()}
 function abort(){cleanup();if($('quitDialog').open)$('quitDialog').close();show('home');renderHome()}
 function pause(){if(phase==='countdown'){abort();toast('カウントダウンを中止した。');return}if(phase!=='running')return;if(performance.now()>=deadline){finish();return}pausedAt=performance.now();phase='paused';cancelAnimationFrame(raf);sound.music.pause();$('quitDialog').showModal()}
 function resume(){if(phase!=='paused')return;$('quitDialog').close();deadline+=performance.now()-pausedAt;phase='running';if(!settings.mute&&settings.music>0)sound.music.play().catch(()=>{});if(run.mode==='kana')$('kanaInput').focus({preventScroll:true});raf=requestAnimationFrame(tick)}
@@ -37,7 +37,6 @@ document.addEventListener('keydown',e=>{if($('settings').open||$('quitDialog').o
 $('kanaInput').addEventListener('compositionstart',()=>{composition=true});$('kanaInput').addEventListener('compositionend',()=>{composition=false;onKana()});$('kanaInput').addEventListener('input',e=>{if(phase==='countdown'){if(!e.isComposing)$('kanaInput').value='';return}if(!e.isComposing&&!composition)onKana()});$('kanaInput').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!composition){e.preventDefault();onKana(true)}});$('submitKana').addEventListener('pointerdown',e=>e.preventDefault());$('submitKana').onclick=()=>{if(composition){$('kanaInput').blur();setTimeout(()=>{if(phase==='running'){if(!composition)onKana(true);$('kanaInput').focus({preventScroll:true})}},80);return}onKana(true);if(phase==='running')$('kanaInput').focus({preventScroll:true})};for(let evt of ['paste','drop'])$('kanaInput').addEventListener(evt,e=>{e.preventDefault();toast('タイピングで入力してね。')});
 function keyboardResize(){if(screen==='game'&&window.visualViewport){document.body.classList.toggle('keyboard-open',innerHeight-visualViewport.height>100&&run?.mode==='kana')}}window.visualViewport?.addEventListener('resize',keyboardResize);
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{settings.mode=b.dataset.mode;save();renderHome()});document.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{settings.diff=b.dataset.diff;save();renderHome()});
-$('share').onclick=async()=>{if(!lastResult)return;let r=lastResult,s='DOPA TYPE ⚡ '+fmt(r.score)+' pts / '+r.grade+'\n'+r.combo+' COMBO · '+r.accuracy+'% · '+r.cpm+' CPM\n'+r.diff.toUpperCase()+' / '+(r.mode==='kana'?'かな':'ローマ字')+'\n'+location.href;try{if(navigator.share)await navigator.share({text:s});else if(navigator.clipboard)await navigator.clipboard.writeText(s);else throw Error();$('shareStatus').textContent='共有内容を準備した。'}catch(e){if(e.name!=='AbortError')$('shareStatus').textContent=s}};
 function settingsUI(){for(let k of ['sfx','music']){$(k).value=settings[k];$(k+'Val').textContent=settings[k]+'%'}$('mute').checked=settings.mute;$('effect').value=settings.effect;$('shake').checked=settings.shake}
 $('settingsBtn').onclick=()=>{settingsUI();$('settingsStatus').textContent='';$('settings').showModal()};for(let k of ['sfx','music','mute','effect','shake'])$(k).addEventListener('input',()=>{settings[k]=['mute','shake'].includes(k)?$(k).checked:['sfx','music'].includes(k)?Number($(k).value):$(k).value;settingsUI();sound.sync();save()});
 $('exportData').onclick=()=>{let b=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='dopa-type-save.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
@@ -45,42 +44,31 @@ $('importData').onclick=()=>$('importFile').click();$('importFile').onchange=asy
 $('resetData').onclick=()=>{if(confirm('全記録と設定を初期化する？ この操作は元に戻せない。')){let d=fresh();Object.assign(settings,d.settings);data={...d,settings};save();settingsUI();renderHome();$('settingsStatus').textContent='初期化完了。'}};
 renderHome();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 
-// KLAB8 public links. No input or result is included in a share URL.
 ;(()=>{
- const host=document.querySelector('footer');
- if(!host)return;
+ const host=document.getElementById('saveResult');if(!host)return;
  const url='https://klab8.github.io/dopa-type/';
- const name=document.title.split(/[｜|]/)[0].trim();
+ const name='DOPA TYPE';
  const make=(tag,label,parent)=>{
   const el=document.createElement(tag);
   el.textContent=label;
   if(tag==='button')el.type='button';
   parent.append(el);return el
  };
- const open=make('button','URLを共有',host);
- open.className='kl-share';open.setAttribute('aria-haspopup','dialog');
+ const open=host;
+ open.setAttribute('aria-haspopup','dialog');
  const box=make('dialog','',document.body);
- box.id='kl-links';box.setAttribute('aria-labelledby','kl-title');
+ box.id='kl-image';box.setAttribute('aria-labelledby','kl-image-title');
  const close=make('button','閉じる',box);close.onclick=()=>box.close();
- make('h2','公開URLを共有',box).id='kl-title';
- make('p','入力内容や結果は共有されません。',box);
- const field=make('input','',box);field.readOnly=true;field.value=url;field.setAttribute('aria-label','公開URL');
- const row=make('div','',box);
- const copy=make('button','コピー',row);
- for(const [label,prefix] of [['X','https://twitter.com/intent/tweet?url='],['LINE','https://social-plugins.line.me/lineit/share?url=']]){
-  const a=make('a',label,row);a.href=prefix+encodeURIComponent(url);a.target='_blank';a.rel='noopener noreferrer'
- }
+ make('h2','結果画像の保存',box).id='kl-image-title';
  const status=make('p','',box);status.setAttribute('role','status');
- copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);status.textContent='コピーしました。'}catch{field.select();status.textContent='選択したURLをコピーしてください。'}};
- const show=()=>{status.textContent='';box.showModal()};
- open.onclick=show;
+ const show=()=>box.showModal();
  const canvas=make('canvas','',box);canvas.width=1080;canvas.height=600;
  canvas.setAttribute('role','img');
- const download=make('button','結果画像を保存',box);
+ const download=make('button','PNGを保存',box);
  const read=id=>document.getElementById(id)?.textContent.trim()||'';
  const preview=()=>{
   const value=document.getElementById('results').getClientRects().length ? read('finalScore')+' pts · '+read('grade') : '';
-  canvas.hidden=download.hidden=!value;if(!value)return;
+  canvas.hidden=download.hidden=!value;if(!value){status.textContent='結果が出てから保存できます。';return}
   canvas.setAttribute('aria-label',name+' '+value);
   const g=canvas.getContext('2d');
   g.fillStyle='#141614';g.fillRect(0,0,1080,600);
@@ -93,6 +81,5 @@ renderHome();if('serviceWorker'in navigator&&location.protocol.startsWith('http'
   if(!blob){status.textContent='画像を作成できませんでした。';return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='KLAB8-result.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
  });
- open.onclick=()=>{preview();show()};
- const saveResult=make('button','結果画像を保存',document.getElementById('share').parentElement);saveResult.className='secondary';saveResult.onclick=open.onclick;
+ open.onclick=()=>{status.textContent='';preview();show()};
 })();
