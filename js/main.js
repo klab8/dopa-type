@@ -44,3 +44,55 @@ $('exportData').onclick=()=>{let b=new Blob([JSON.stringify(data,null,2)],{type:
 $('importData').onclick=()=>$('importFile').click();$('importFile').onchange=async e=>{let f=e.target.files?.[0];if(!f)return;try{if(f.size>500000)throw Error();let v=JSON.parse(await f.text());if(v.version!==1||!v.settings||!v.records||!Array.isArray(v.history))throw Error();if(!confirm('現在の記録を上書きする？'))return;let d=sanitize(v);Object.assign(settings,d.settings);data={...d,settings};save();renderHome();settingsUI();$('settingsStatus').textContent='読み込み完了。'}catch{$('settingsStatus').textContent='読み込めないファイル。'}finally{e.target.value=''}};
 $('resetData').onclick=()=>{if(confirm('全記録と設定を初期化する？ この操作は元に戻せない。')){let d=fresh();Object.assign(settings,d.settings);data={...d,settings};save();settingsUI();renderHome();$('settingsStatus').textContent='初期化完了。'}};
 renderHome();if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+
+// KLAB8 public links. No input or result is included in a share URL.
+;(()=>{
+ const host=document.querySelector('footer');
+ if(!host)return;
+ const url='https://klab8.github.io/dopa-type/';
+ const name=document.title.split(/[｜|]/)[0].trim();
+ const make=(tag,label,parent)=>{
+  const el=document.createElement(tag);
+  el.textContent=label;
+  if(tag==='button')el.type='button';
+  parent.append(el);return el
+ };
+ const open=make('button','URLを共有',host);
+ open.className='kl-share';open.setAttribute('aria-haspopup','dialog');
+ const box=make('dialog','',document.body);
+ box.id='kl-links';box.setAttribute('aria-labelledby','kl-title');
+ const close=make('button','閉じる',box);close.onclick=()=>box.close();
+ make('h2','公開URLを共有',box).id='kl-title';
+ make('p','入力内容や結果は共有されません。',box);
+ const field=make('input','',box);field.readOnly=true;field.value=url;field.setAttribute('aria-label','公開URL');
+ const row=make('div','',box);
+ const copy=make('button','コピー',row);
+ for(const [label,prefix] of [['X','https://twitter.com/intent/tweet?url='],['LINE','https://social-plugins.line.me/lineit/share?url=']]){
+  const a=make('a',label,row);a.href=prefix+encodeURIComponent(url);a.target='_blank';a.rel='noopener noreferrer'
+ }
+ const status=make('p','',box);status.setAttribute('role','status');
+ copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);status.textContent='コピーしました。'}catch{field.select();status.textContent='選択したURLをコピーしてください。'}};
+ const show=()=>{status.textContent='';box.showModal()};
+ open.onclick=show;
+ const canvas=make('canvas','',box);canvas.width=1080;canvas.height=600;
+ canvas.setAttribute('role','img');
+ const download=make('button','結果画像を保存',box);
+ const read=id=>document.getElementById(id)?.textContent.trim()||'';
+ const preview=()=>{
+  const value=document.getElementById('results').getClientRects().length ? read('finalScore')+' pts · '+read('grade') : '';
+  canvas.hidden=download.hidden=!value;if(!value)return;
+  canvas.setAttribute('aria-label',name+' '+value);
+  const g=canvas.getContext('2d');
+  g.fillStyle='#141614';g.fillRect(0,0,1080,600);
+  g.fillStyle='#d4ff40';g.fillRect(64,62,15,52);g.font='bold 54px sans-serif';g.fillText('KLAB8',99,110);
+  g.fillStyle='white';g.font='bold 46px sans-serif';g.fillText(name,64,232,950);
+  g.fillStyle='#d4ff40';g.font='bold 88px sans-serif';g.fillText(value,64,367,948);
+  g.fillStyle='white';g.font='34px sans-serif';g.fillText(url,64,524,950)
+ };
+ download.onclick=()=>canvas.toBlob(blob=>{
+  if(!blob){status.textContent='画像を作成できませんでした。';return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='KLAB8-result.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ });
+ open.onclick=()=>{preview();show()};
+ const saveResult=make('button','結果画像を保存',document.getElementById('share').parentElement);saveResult.className='secondary';saveResult.onclick=open.onclick;
+})();
